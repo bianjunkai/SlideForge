@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# OS files
+.DS_Store
+
+# Output data (large generated files)
+output/images/
+output/embeddings/
+output/logs/
+output/*.csv
+output/*.json
+
+# Single-page PDFs (large source data)
+03_单页切片库/
