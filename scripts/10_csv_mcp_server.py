@@ -20,10 +20,12 @@ import csv
 import logging
 import sys
 import re
+from io import BytesIO
 from pathlib import Path
 from typing import Optional
 
 import fitz  # PyMuPDF
+from PIL import Image
 from mcp.server.fastmcp import FastMCP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -271,16 +273,26 @@ def get_page_detail(source_file: str, page_num: int) -> str:
 
 
 # ── 工具:merge_presentation ─────────────────────────────────
-def _find_source_pdf(source_file: str) -> Optional[Path]:
-    pdf_dir = BASE_DIR / "02_PDF中间件"
-    exact = pdf_dir / f"{source_file}.pdf"
-    if exact.exists():
-        return exact
-    for pdf in pdf_dir.glob("*.pdf"):
-        name = pdf.stem
-        if source_file in name or name in source_file:
-            return pdf
-    return None
+# 单页 PDF 画布尺寸(像素)。16:9 比例(标准 PPT),用 1280×720 = 720p,清晰度足够。
+PAGE_W_PX = 1280
+PAGE_H_PX = 720
+
+
+def _png_to_pdf_page(png_path: Path) -> fitz.Document:
+    """把单张 PNG 转成 1 页 PDF。PNG 等比缩放,留白填充,黑边背景。"""
+    img = Image.open(png_path).convert("RGB")
+    w, h = img.size
+    scale = min(PAGE_W_PX / w, PAGE_H_PX / h)
+    new_w, new_h = int(w * scale), int(h * scale)
+    img_resized = img.resize((new_w, new_h), Image.LANCZOS)
+
+    canvas = Image.new("RGB", (PAGE_W_PX, PAGE_H_PX), (0, 0, 0))
+    canvas.paste(img_resized, ((PAGE_W_PX - new_w) // 2, (PAGE_H_PX - new_h) // 2))
+
+    buf = BytesIO()
+    canvas.save(buf, format="PDF", resolution=150.0)
+    buf.seek(0)
+    return fitz.open(stream=buf.getvalue(), filetype="pdf")
 
 
 @mcp.tool()
@@ -289,6 +301,9 @@ def merge_presentation(slide_keys: str, output_name: str) -> str:
 
     slide_keys: 逗号分隔的 key 列表(每个 key = "source_file|page_num",顺序即合并顺序)
     output_name: 输出文件名(不含路径,如 "我的汇报.pdf")
+
+    实现:直接用 PNG 渲染图(无需 02_PDF中间件/ 源 PDF),每张 PNG 等比缩放到
+    16:9 画布(1280×720),逐页拼成新 PDF。
 
     返回: 输出 PDF 路径 + 用了哪些源文件
     """
@@ -301,35 +316,30 @@ def merge_presentation(slide_keys: str, output_name: str) -> str:
         meta = _page_meta.get(key)
         if not meta:
             return json.dumps({"error": f"未找到 {key},可能不是权威页"}, ensure_ascii=False)
-        tasks.append((key, meta["source_file"], meta["page_num"]))
-
-    pdf_map: dict[str, fitz.Document] = {}
-    sources_used = []
-    for key, src, pg in tasks:
-        if src not in pdf_map:
-            path = _find_source_pdf(src)
-            if path is None:
-                return json.dumps({"error": f"找不到源文件 {src} 在 02_PDF中间件/"}, ensure_ascii=False)
-            try:
-                pdf_map[src] = fitz.open(str(path))
-                sources_used.append(str(path))
-            except Exception as e:
-                return json.dumps({"error": f"无法打开 {path}: {e}"}, ensure_ascii=False)
+        png_path = Path(meta["image_path"])
+        if not png_path.exists():
+            return json.dumps({"error": f"找不到图片 {png_path}"}, ensure_ascii=False)
+        tasks.append((key, meta["source_file"], meta["page_num"], png_path))
 
     out_dir = OUTPUT_DIR / "merged"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / output_name
+
     merged = fitz.open()
-    for key, src, pg in tasks:
-        doc = pdf_map[src]
-        if pg < 1 or pg > len(doc):
-            return json.dumps({"error": f"{src} 页码 {pg} 超出范围 1-{len(doc)}"}, ensure_ascii=False)
-        merged.insert_pdf(doc, from_page=pg - 1, to_page=pg - 1)
+    sources_used = []
+    for key, src, pg, png_path in tasks:
+        try:
+            single_pdf = _png_to_pdf_page(png_path)
+            merged.insert_pdf(single_pdf)
+            single_pdf.close()
+        except Exception as e:
+            merged.close()
+            return json.dumps({"error": f"处理 {png_path} 失败: {e}"}, ensure_ascii=False)
+        if str(png_path) not in sources_used:
+            sources_used.append(str(png_path))
 
     merged.save(str(out_path))
     merged.close()
-    for d in pdf_map.values():
-        d.close()
 
     return json.dumps({
         "output": str(out_path),

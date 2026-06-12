@@ -18,21 +18,23 @@ scripts/.env
 .DS_Store
 
 # ── 源数据(用户自带,不入仓) ──────────────────────
-# 原始 PPT 源文件(9+ GB)
+# 原始 PPT 源文件(9+ GB,跑完 00 可删)
 01_PPT源文件/
-# 中间 PDF(2+ GB)
+# 中间 PDF(2+ GB,管线已不再使用,可删)
 02_PDF中间件/
 # 老版单页切片库(早期产物,已废弃)
 03_单页切片库/
 
-# ── 大体积可再生数据(不入仓) ─────────────────────
-# 渲染好的 8886 张 PNG(2+ GB,可由 01b 重新生成)
+# ── 大体积可再生数据(默认不入仓) ─────────────────
+# 渲染好的 8886 张 PNG(2+ GB,可由 01b 重新生成;
+# 唯一不能删的运行数据,merge_presentation 依赖此)
+# 如果要让另一个机器能跑 MCP server,需要把这个目录也带上(可走 git-lfs)
 output/images/
 # 向量嵌入(若改用 DB 才会用到)
 output/embeddings/
 # 处理日志(调试用)
 output/logs/
-# LLM 拼出的中间 PDF
+# LLM 拼出的中间 PDF(可清)
 output/merged/
 # 失败的占位(正常情况应为空)
 output/page_tags_failed.json

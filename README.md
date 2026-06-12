@@ -19,9 +19,13 @@
 ### 1. 准备数据(用户自带,**不入仓**)
 
 ```
-01_PPT源文件/  ← 原始 .pptx(659 份,9.3 GB,用于提取创建日期)
-02_PDF中间件/  ← 转好的 .pdf(503 份,2.4 GB,用于渲染切片)
+01_PPT源文件/  ← 原始 .pptx(可选,仅用于提取创建日期;跑完 00 可删)
+02_PDF中间件/  ← 转好的 .pdf(可选,管线已经不用;若不需要重切片可删)
+output/images/  ← 8,886 张 PNG 渲染图(必需,合并 PDF 依赖此)
 ```
+
+**最简配置**:只要 `output/images/`(2GB,自动再生) + `output/*.json/*.csv` 交付物。
+原始 PPT 和 PDF 中间件在管线跑完后**都可以删除**,索引已落盘到 `output/`。
 
 ### 2. 跑管线(产 2,821 张权威页 + 100% VLM 标签)
 
@@ -72,6 +76,9 @@ LLM 工作流:
 2. `get_page_detail` 拿 `image_path`,自己 Read 看图
 3. 选出 8-12 张 → `merge_presentation(...)` → 输出 PDF 到 `output/merged/`
 
+**`merge_presentation` 实现**:直接用 `output/images/` 下的 PNG 渲染图拼成新 PDF,
+不再需要 `02_PDF中间件/` 源文件。每张 PNG 等比缩放到 16:9 画布(1280×720)。
+
 ## 项目结构
 
 ```
@@ -83,8 +90,8 @@ PDF_Vector/
 ├── pyproject.toml
 ├── uv.lock
 │
-├── 01_PPT源文件/             # 用户原始 .pptx(不入仓,9.3 GB)
-├── 02_PDF中间件/             # 转好的 .pdf(不入仓,2.4 GB)
+├── 01_PPT源文件/             # 用户原始 .pptx(可选,跑完 00 可删,9.3 GB)
+├── 02_PDF中间件/             # 转好的 .pdf(可选,管线不用了,2.4 GB)
 │
 ├── scripts/
 │   ├── config.py             # 全局配置
