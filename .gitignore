@@ -1,4 +1,4 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[oc]
 build/
@@ -6,18 +6,36 @@ dist/
 wheels/
 *.egg-info
 
+# Local secrets (API keys) — 真实 .env 不入仓
+.env
+scripts/.env
+*.local.env
+
 # Virtual environments
 .venv
 
 # OS files
 .DS_Store
 
-# Output data (large generated files)
-output/images/
-output/embeddings/
-output/logs/
-output/*.csv
-output/*.json
-
-# Single-page PDFs (large source data)
+# ── 源数据(用户自带,不入仓) ──────────────────────
+# 原始 PPT 源文件(9+ GB)
+01_PPT源文件/
+# 中间 PDF(2+ GB)
+02_PDF中间件/
+# 老版单页切片库(早期产物,已废弃)
 03_单页切片库/
+
+# ── 大体积可再生数据(不入仓) ─────────────────────
+# 渲染好的 8886 张 PNG(2+ GB,可由 01b 重新生成)
+output/images/
+# 向量嵌入(若改用 DB 才会用到)
+output/embeddings/
+# 处理日志(调试用)
+output/logs/
+# LLM 拼出的中间 PDF
+output/merged/
+# 失败的占位(正常情况应为空)
+output/page_tags_failed.json
+
+# ── 关键交付物(显式入仓,见 README) ─────────────
+# 不过 .gitignore 排除:这些文件走 git add 显式加入

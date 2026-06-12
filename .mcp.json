@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ppt-search": {
+      "command": "/Users/bianjunkai/Documents/Develop/PDF_Vector/.venv/bin/python3",
+      "args": ["/Users/bianjunkai/Documents/Develop/PDF_Vector/scripts/10_csv_mcp_server.py"]
+    }
+  }
+}
