@@ -41,3 +41,6 @@ output/page_tags_failed.json
 
 # ── 关键交付物(显式入仓,见 README) ─────────────
 # 不过 .gitignore 排除:这些文件走 git add 显式加入
+
+# Skill 包的本地 venv(每个机器自己 uv venv)
+deploy/skill/.venv/
