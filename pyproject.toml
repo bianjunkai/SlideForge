@@ -1,20 +1,14 @@
 [project]
 name = "pdf-vector"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.2.0"
+description = "PPT knowledge base: per-page dedup + VLM tagging + MCP search/merge"
 requires-python = ">=3.12"
 dependencies = [
-    "easyocr>=1.7.2",
-    "imagehash>=4.3.2",
-    "jieba>=0.42.1",
-    "numpy>=2.4.4",
-    "pillow>=12.2.0",
-    "psycopg2-binary>=2.9.0",
-    "pymupdf>=1.27.2.3",
-    "python-dotenv>=1.2.2",
-    "scikit-learn>=1.8.0",
-    "streamlit>=1.57.0",
-    "torch>=2.11.0",
-    "tqdm>=4.67.3",
-    "transformers>=5.8.0",
+    "imagehash>=4.3.2",     # 09b pHash 去重
+    "mcp>=1.27.2",          # 10 MCP server
+    "pillow>=12.2.0",       # 10 PNG 拼 PDF
+    "pymupdf>=1.27.2.3",    # 01b 渲染 / 09f 抽文字 / 10 拼 PDF
+    "python-dotenv>=1.2.2", # 09g 读 .env
+    "requests",             # 09g 调阿里百炼 HTTP API
+    "tqdm>=4.67.3",         # 进度条
 ]

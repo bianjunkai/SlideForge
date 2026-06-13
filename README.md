@@ -102,8 +102,10 @@ PDF_Vector/
 │   ├── 09c_v3_pages.py        # 输出权威页清单
 │   ├── 09d_v4_gallery.py      # 生成画廊 HTML
 │   ├── 09g_extract_page_tags.py   # ⭐ VLM 标签(2,821 张)
-│   └── 10_csv_mcp_server.py   # ⭐ MCP server(LLM 工具集)
+│   ├── 10_csv_mcp_server.py   # ⭐ MCP server(LLM 工具集)
+│   └── legacy/                # 老旧脚本(已废弃,保留供考古,主流程不用)
 │
+└── output/                    # 关键交付物(入仓)
 └── output/                    # 关键交付物(入仓)
     ├── page_tags.json         # 2,821 张权威页 VLM 标签
     ├── page_tags.csv          # 扁平版
@@ -115,9 +117,22 @@ PDF_Vector/
     └── dedup_gallery_v4.html  # 双击打开可视化
 ```
 
-## 老旧脚本(已废弃,保留供考古)
+## 老旧脚本(已移入 `scripts/legacy/`,供考古)
 
-`scripts/01_render_and_hash.py` / `02_extract_features.py` / `03_import_to_db.py` / `04_dedup_and_tag.py` / `05_search_app.py` / `07_vlm_batch_tag.py` / `08_mcp_server.py` 是早期版本(DB / CLIP / 旧 dedup),已被新管线取代。
+早期用 PostgreSQL/pgvector/Chinese-CLIP/Streamlit/硅基流动 VLM 实现的版本。
+当前主流程只用 CSV + 阿里百炼 qwen-vl,**不依赖 torch/transformers/psycopg2/streamlit**。
+
+`scripts/legacy/` 下的脚本:
+- `01_render_and_hash.py` — 旧版渲染(被 `01b` 取代)
+- `02_extract_features.py` / `02b_reencode.py` — Chinese-CLIP 抽特征(走 DB,已废弃)
+- `03_import_to_db.py` — 入库 PG(已废弃)
+- `04_dedup_and_tag.py` — CLIP + OCR 去重打标(走 DB,被 `09b` 取代)
+- `04_quick_tag.py` — 早期 VLM 试水(被 `09g` 取代)
+- `05_search_app.py` — Streamlit 检索(被 MCP server 取代)
+- `06_export_obsidian.py` — 导出 Obsidian vault(用户没启用)
+- `07_vlm_batch_tag.py` — 硅基流动 VLM(被 `09g` 阿里百炼取代)
+- `08_mcp_server.py` — 早期 MCP(走 DB+CLIP,被 `10` 取代)
+- `AGENT_ROADMAP.md` — 早期方案文档
 
 ## 重新跑管线(增量)
 
