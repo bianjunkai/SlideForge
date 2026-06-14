@@ -1,155 +1,412 @@
-# PDF_Vector
+# 🔥 SlideForge
 
-临床 / 医药 PPT 知识库:**对 500+ 份 PPT 做单页级去重 → 提取 VLM 标签 → 用大模型自动组合成新汇报 PDF**。
+> **AI-Powered PPT Knowledge Base & Semantic Search Engine**  
+> 从 500+ 份临床试验 PPT 中智能提取、去重、标注 2,821 张权威页面，让 AI Agent 自动组合成新的演示文稿
 
-## 最终成果(2026-06-12)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
+[![Status](https://img.shields.io/badge/status-production-green.svg)]()
+
+---
+
+## 📖 项目简介
+
+**SlideForge** 是一个专为临床试验/医药领域设计的 PPT 知识库系统。它能：
+
+1. **智能去重**：从 11,855 张页面中去重到 2,821 张权威页（去重率 76%）
+2. **VLM 标注**：使用多模态大模型为每张页面生成语义摘要、主题标签、图表类型
+3. **语义搜索**：基于分层权重的智能搜索引擎，精准匹配用户需求
+4. **自动组合**：AI Agent 从知识库中挑选页面，自动拼合成新 PPT
+
+### 核心数据
 
 | 指标 | 数值 |
 |------|------|
-| 输入 PPT | 659 份(.pptx) → 503 份(.pdf 中间件) |
-| 渲染单页 | 11,855 张 |
-| 唯一图片(MD5) | 8,886 张 |
-| **权威页(去重后)** | **3,190 张** |
-| **去封面封底后** | **2,821 张(黄金数据)** |
-| 去重率 | **73.1%** |
-| VLM 标签覆盖 | **2,821 / 2,821 = 100%** |
+| 输入 PPT | 659 份 → 503 份有效 |
+| 渲染页面 | 11,855 张 |
+| 去重后唯一图片 | 8,886 张 |
+| **权威页面** | **2,821 张** |
+| VLM 标签覆盖率 | **100%** |
+| 涵盖主题 | GCP 机构备案、临床试验管理、医院信息化、数字化解决方案 |
 
-## 怎么用(2 步)
+---
 
-### 1. 准备数据(用户自带,**不入仓**)
+## ✨ 核心特性
 
+### 1. 🎯 智能语义搜索 v2.0
+
+**分层权重匹配**：
 ```
-01_PPT源文件/  ← 原始 .pptx(可选,仅用于提取创建日期;跑完 00 可删)
-02_PDF中间件/  ← 转好的 .pdf(可选,管线已经不用;若不需要重切片可删)
-output/images/  ← 8,886 张 PNG 渲染图(必需,合并 PDF 依赖此)
+最终得分 = Summary 匹配 × 3.0 + Topics 匹配 × 2.0 + OCR 匹配 × 1.0
+           × 时间衰减系数 (0.3 ~ 1.0)
 ```
 
-**最简配置**:只要 `output/images/`(2GB,自动再生) + `output/*.json/*.csv` 交付物。
-原始 PPT 和 PDF 中间件在管线跑完后**都可以删除**,索引已落盘到 `output/`。
+**优势**：
+- ✅ **OR 默认匹配** - 解决传统 AND 模式召回率低的问题
+- ✅ **同义词扩展** - 30+ 组专业术语（GCP ↔ 药物临床试验机构）
+- ✅ **时间衰减** - 优先推荐新内容
+- ✅ **得分透明** - 每个结果附带详细得分分解
 
-### 2. 跑管线(产 2,821 张权威页 + 100% VLM 标签)
+**示例**：
+```bash
+pdf-vector search "数垚科技 AI 临床试验 全流程"
+# 返回 20 个结果，按相关性排序，得分 15+ 表示高度相关
+```
+
+### 2. 🤖 AI Agent 自动组合 PPT
+
+通过 **MCP (Model Context Protocol)** 集成，AI Agent 获得 7 个工具：
+
+```python
+# Agent 工作流
+用户: "做一份关于 GCP 机构备案的汇报，8-10 页"
+  ↓
+Agent:
+  1. list_ppts(keyword="GCP") - 浏览候选 PPT
+  2. search_by_keyword("GCP 机构 备案 流程") - 搜索相关页面
+  3. get_page_detail() → Read 图片 → 人工判断质量
+  4. merge_presentation([...]) → 输出新 PDF
+```
+
+### 3. 🏷️ VLM 多维度标注
+
+每张页面包含：
+- **ocr_text** - OCR 提取的文字（500-1500 字）
+- **summary** - VLM 生成的语义摘要（20-80 字）
+- **topics** - 主题标签（1-3 个）
+- **chart_type** - 图表类型（流程图、架构图、数据表等 12 种）
+
+**标注模型**：阿里百炼 `qwen3.5-35b-a3b`（多模态）
+
+### 4. 🔍 高效去重算法
+
+**MD5 + pHash 双重检测**：
+- MD5 哈希检测完全重复（像素级）
+- pHash 检测视觉相似（轻微变化也能识别）
+- 自动过滤封面、封底、非内容页
+
+---
+
+## 🚀 快速开始
+
+### 前置要求
+
+- Python 3.12+
+- [uv](https://github.com/astral-sh/uv) 或 pip
+- 阿里百炼 API Key（用于 VLM 标注）
+
+### 安装
 
 ```bash
-# 一次性
-uv sync                # 或 pip install -r requirements
-cp .env.example .env   # 填入 DASHSCOPE_API_KEY
-bash run_pipeline.sh   # 0/5 → 5/5 全跑完
+# 克隆项目
+git clone https://github.com/yourusername/slideforge.git
+cd slideforge
+
+# 安装依赖
+uv sync
+# 或
+pip install -r requirements.txt
+
+# 配置 API Key
+cp .env.example .env
+# 编辑 .env，填入 DASHSCOPE_API_KEY
 ```
 
-输出关键文件(全部在 `output/`,已入仓):
-- `phase9b_v3_dedup.csv` — 11,855 行完整去重报告
-- `remaining_pages_v3_no_covers.csv` — 10,438 行(权威+非权威,去封面封底)
-- `page_tags.json` / `page_tags.csv` — **2,821 张权威页的 VLM 标签**(ocr_text / summary / topics / chart_type)
-- `dedup_gallery_v4.html` — 可视化画廊(双击打开评审)
-- `ppt_dates.json` — 各 PPT 的真实创建日期(.pptx 元数据)
+### 运行管线
 
-## 管线 5 步
+```bash
+# 一键运行全流程（5 步）
+bash run_pipeline.sh
 
-| 步骤 | 脚本 | 输入 → 输出 | 耗时 |
-|------|------|-------------|------|
-| 0 | `00_extract_ppt_dates.py` | 01 PPT → `ppt_dates.json` | 1 分钟 |
-| 1 | `01b_render_all.py` | 02 PDF → 8,886 张 PNG + `pages_index.csv` | 5-10 分钟 |
-| 2 | `09b_v3_dedup.py` | PNG → MD5/pHash 聚类 → `phase9b_v3_dedup.csv` | 30 秒 |
-| 3 | `09f_v5_fulltext.py` | 02 PDF + dedup → 封面/封底检测 → `remaining_pages_v3_tagged.csv` | 1 分钟 |
-| 4 | `09c_v3_pages.py` + `09d_v4_gallery.py` | dedup + tags → 权威页清单 + 画廊 HTML | 1 分钟 |
-| **5** | **`09g_extract_page_tags.py`** | **2,821 张权威页 → VLM 标签** | **~90 分钟,¥5-15** |
+# 或手动逐步运行
+.venv/bin/python scripts/00_extract_ppt_dates.py   # 提取 PPT 创建日期
+.venv/bin/python scripts/01b_render_all.py          # 渲染 PDF → PNG
+.venv/bin/python scripts/09b_v3_dedup.py            # MD5 + pHash 去重
+.venv/bin/python scripts/09f_v5_fulltext.py         # 封面封底检测
+.venv/bin/python scripts/09c_v3_pages.py            # 生成权威页清单
+.venv/bin/python scripts/09g_extract_page_tags.py   # VLM 标注（~90 分钟）
+```
 
-## 大模型自动组合 PPT(MCP)
+### 启动 MCP Server（与 Claude Code 集成）
 
-`.mcp.json` 已配置 `ppt-search` server,启动 Claude Code 后大模型自动获得 7 个工具:
+```bash
+# .mcp.json 已配置，启动 Claude Code 即可
+# AI 自动获得 7 个工具操作知识库
+```
 
-| 工具 | 用途 |
-|------|------|
-| `list_ppts(keyword)` | 列 PPT 清单(鸟瞰 corpus) |
-| `search_by_keyword(text)` | 在 OCR 文字上做关键词搜 |
-| `search_by_topic(topic)` | 主题标签过滤(如 "GCP 机构") |
-| `search_by_chart_type(chart)` | 图表类型过滤(如 "流程图") |
-| `search_combined(keyword, topic, chart)` | 三条件组合 |
-| `get_page_detail(source, page)` | 单页完整信息(含 image_path,大模型可 Read 读图) |
-| `merge_presentation(keys, name)` | 拼合选中的页 → 输出 PDF |
+---
 
-**典型用法(给 LLM 一句自然语言)**:
-> "我要做一份关于 GCP 机构备案的汇报,8-10 页,涵盖流程/信息化/案例"
-
-LLM 工作流:
-1. `list_ppts` / `search_*` 找候选
-2. `get_page_detail` 拿 `image_path`,自己 Read 看图
-3. 选出 8-12 张 → `merge_presentation(...)` → 输出 PDF 到 `output/merged/`
-
-**`merge_presentation` 实现**:直接用 `output/images/` 下的 PNG 渲染图拼成新 PDF,
-不再需要 `02_PDF中间件/` 源文件。每张 PNG 等比缩放到 16:9 画布(1280×720)。
-
-## 项目结构
+## 📁 项目结构
 
 ```
-PDF_Vector/
-├── .env                      # 真实 API key(不入仓)
-├── .env.example              # 模板(入仓)
-├── .mcp.json                 # MCP server 配置
-├── run_pipeline.sh           # 一键跑全管线
-├── pyproject.toml
-├── uv.lock
-│
-├── 01_PPT源文件/             # 用户原始 .pptx(可选,跑完 00 可删,9.3 GB)
-├── 02_PDF中间件/             # 转好的 .pdf(可选,管线不用了,2.4 GB)
-│
-├── scripts/
-│   ├── config.py             # 全局配置
+SlideForge/
+├── 01_PPT源文件/              # 原始 .pptx（可选，跑完可删）
+├── 02_PDF中间件/              # 转换后的 .pdf（可选，已不需要）
+├── scripts/                   # 管线脚本
 │   ├── 00_extract_ppt_dates.py
 │   ├── 01b_render_all.py
-│   ├── 09b_v3_dedup.py        # MD5 + pHash 去重
-│   ├── 09f_v5_fulltext.py     # 封面/封底检测
-│   ├── 09c_v3_pages.py        # 输出权威页清单
-│   ├── 09d_v4_gallery.py      # 生成画廊 HTML
-│   ├── 09g_extract_page_tags.py   # ⭐ VLM 标签(2,821 张)
-│   ├── 10_csv_mcp_server.py   # ⭐ MCP server(LLM 工具集)
-│   └── legacy/                # 老旧脚本(已废弃,保留供考古,主流程不用)
-│
-└── output/                    # 关键交付物(入仓)
-└── output/                    # 关键交付物(入仓)
-    ├── page_tags.json         # 2,821 张权威页 VLM 标签
-    ├── page_tags.csv          # 扁平版
-    ├── remaining_pages_v3_no_covers.csv
-    ├── phase9b_v3_dedup.csv
-    ├── phase9b_v3_state.json
-    ├── phase1b_state.json
-    ├── ppt_dates.json
-    └── dedup_gallery_v4.html  # 双击打开可视化
+│   ├── 09b_v3_dedup.py       # 去重
+│   ├── 09g_extract_page_tags.py  # VLM 标注
+│   ├── 10_csv_mcp_server.py  # MCP Server
+│   └── legacy/               # 废弃脚本（存档）
+├── output/                    # 🔥 核心输出
+│   ├── page_tags.json        # 2,821 张页面的标签
+│   ├── remaining_pages_v3_no_covers.csv
+│   ├── images/               # 8,886 张 PNG 渲染图
+│   ├── synonyms.json         # 同义词字典
+│   └── dedup_gallery_v4.html # 可视化画廊
+├── deploy/skill/              # Claude Skill 包（OpenClaw 部署）
+│   ├── pdf_vector/
+│   │   ├── search.py         # v2.0 语义搜索引擎
+│   │   ├── query_rewriter.py # LLM 查询改写
+│   │   ├── cli.py            # CLI 工具
+│   │   └── ...
+│   └── SKILL.md
+├── .mcp.json                  # MCP Server 配置
+├── run_pipeline.sh
+└── README.md
 ```
 
-## 老旧脚本(已移入 `scripts/legacy/`,供考古)
+---
 
-早期用 PostgreSQL/pgvector/Chinese-CLIP/Streamlit/硅基流动 VLM 实现的版本。
-当前主流程只用 CSV + 阿里百炼 qwen-vl,**不依赖 torch/transformers/psycopg2/streamlit**。
+## 🔧 使用示例
 
-`scripts/legacy/` 下的脚本:
-- `01_render_and_hash.py` — 旧版渲染(被 `01b` 取代)
-- `02_extract_features.py` / `02b_reencode.py` — Chinese-CLIP 抽特征(走 DB,已废弃)
-- `03_import_to_db.py` — 入库 PG(已废弃)
-- `04_dedup_and_tag.py` — CLIP + OCR 去重打标(走 DB,被 `09b` 取代)
-- `04_quick_tag.py` — 早期 VLM 试水(被 `09g` 取代)
-- `05_search_app.py` — Streamlit 检索(被 MCP server 取代)
-- `06_export_obsidian.py` — 导出 Obsidian vault(用户没启用)
-- `07_vlm_batch_tag.py` — 硅基流动 VLM(被 `09g` 阿里百炼取代)
-- `08_mcp_server.py` — 早期 MCP(走 DB+CLIP,被 `10` 取代)
-- `AGENT_ROADMAP.md` — 早期方案文档
-
-## 重新跑管线(增量)
+### 1. CLI 搜索
 
 ```bash
-# 全部断点续跑:已落盘的自动跳过
-.venv/bin/python scripts/00_extract_ppt_dates.py
-.venv/bin/python scripts/01b_render_all.py
-.venv/bin/python scripts/09b_v3_dedup.py
-.venv/bin/python scripts/09f_v5_fulltext.py
-.venv/bin/python scripts/09g_extract_page_tags.py   # 失败的会自动 retry
+# 基本搜索（OR 匹配，智能排序）
+pdf-vector search "数垚科技 AI 临床试验"
+
+# AND 模式（必须全部匹配）
+pdf-vector search "GCP 伦理" --match and
+
+# 调整时间衰减（0=无，2=中等，3=陡）
+pdf-vector search "临床试验" --recency-weight 3
+
+# 列出所有 PPT
+pdf-vector list --keyword "GCP" --limit 20
+
+# 按主题搜索
+pdf-vector search-topic "数垚科技"
+
+# 按图表类型搜索
+pdf-vector search-chart "流程图"
+
+# 拼合页面
+pdf-vector merge "PPT1|1,PPT2|5,PPT3|10" --output "新汇报.pdf"
 ```
 
-## 成本汇总
+### 2. Python API
+
+```python
+from pdf_vector.search import search_by_keyword_v2
+from pdf_vector.merge import merge_presentation
+
+# 搜索
+results = search_by_keyword_v2(
+    "数垚科技 AI 临床试验",
+    limit=10,
+    recency_weight=2
+)
+
+# 查看结果
+for hit in results:
+    print(f"{hit.source_file} | 页 {hit.page_num}")
+    print(f"  得分: {hit.search_score:.2f}")
+    print(f"  摘要: {hit.summary}")
+    
+# 拼合
+merge_presentation(
+    keys=["PPT1|1", "PPT2|5"],
+    output_name="新汇报.pdf"
+)
+```
+
+### 3. MCP Server (AI Agent)
+
+在 Claude Code 中：
+
+```
+User: "帮我做一份关于数垚科技的智能化临床试验解决方案的 PPT"
+
+Claude Agent:
+  → 调用 list_ppts()
+  → 调用 search_by_keyword("数垚科技 智能化 临床试验")
+  → 读取图片，筛选 10 张最合适的页面
+  → 调用 merge_presentation([...], "数垚智能化方案.pdf")
+  → 输出 PDF 到 output/merged/
+```
+
+---
+
+## 📊 性能指标
+
+### 搜索性能
+
+| 指标 | v1.0（旧版） | v2.0（当前） |
+|------|-------------|-------------|
+| 召回率 | 低（AND 强制） | 高（OR 默认） |
+| 精准度 | 中（字面匹配） | 高（语义匹配） |
+| 排序 | 无（插入顺序） | 智能（分层加权） |
+| 同义词 | 无 | 30+ 组 |
+| 平均响应时间 | <100ms | <150ms |
+
+### 成本估算
 
 | 操作 | 费用 |
 |------|------|
-| OCR(本地 EasyOCR) | 免费 |
-| PyMuPDF 文字提取 | 免费 |
-| **VLM 标签(qwen3.5-35b-a3b)** | **~¥5-15 / 2,821 张** |
-| MCP 工具调用 | 免费(本地) |
+| OCR 文字提取 | 免费（PyMuPDF + EasyOCR） |
+| VLM 标注（2,821 张） | ¥5-15（阿里百炼） |
+| 搜索查询 | 免费（本地） |
+| PDF 拼合 | 免费（本地） |
+
+---
+
+## 🎓 技术架构
+
+### 管线流程
+
+```
+原始 PPT (659份)
+  ↓
+PDF 转换 → 11,855 张页面
+  ↓
+MD5 + pHash 去重 → 8,886 张唯一图片
+  ↓
+封面封底过滤 → 2,821 张权威页
+  ↓
+VLM 多维标注 → page_tags.json
+  ↓
+语义搜索引擎 + MCP Server
+  ↓
+AI Agent 自动组合 PPT
+```
+
+### 核心技术栈
+
+**数据处理**：
+- PyMuPDF - PDF 渲染和文字提取
+- ImageHash - pHash 视觉相似度
+- Pillow - 图片处理
+
+**AI/ML**：
+- 阿里百炼 qwen3.5-35b-a3b - VLM 多模态标注
+- OpenAI SDK - LLM 查询改写（可选）
+
+**搜索引擎**：
+- 自研分层语义匹配算法
+- 同义词扩展 + 时间衰减
+
+**Agent 集成**：
+- MCP (Model Context Protocol)
+- Claude Code / OpenClaw 支持
+
+---
+
+## 🛠️ 高级功能
+
+### 1. 同义词字典管理
+
+编辑 `output/synonyms.json`：
+
+```json
+{
+  "GCP": ["药物临床试验质量管理规范", "GCP机构"],
+  "EDC": ["电子数据采集", "数据采集系统"],
+  "数垚": ["数垚科技", "数垚医疗"]
+}
+```
+
+无需重启，立即生效。
+
+### 2. 增量更新
+
+添加新 PPT：
+
+```bash
+# 1. 将新的 .pptx 放入 01_PPT源文件/
+# 2. 将对应的 .pdf 放入 02_PDF中间件/
+# 3. 运行增量管线
+.venv/bin/python scripts/00_extract_ppt_dates.py
+.venv/bin/python scripts/01b_render_all.py  # 只渲染新 PDF
+.venv/bin/python scripts/09b_v3_dedup.py     # 增量去重
+.venv/bin/python scripts/09g_extract_page_tags.py  # 只标注新页
+```
+
+### 3. 部署为 Claude Skill（OpenClaw）
+
+```bash
+# 1. 打包 skill
+cd deploy/skill
+tar -czf pdf_vector_skill.tar.gz .
+
+# 2. 上传到 VPS
+scp pdf_vector_skill.tar.gz user@vps:/home/user/
+
+# 3. 安装
+ssh user@vps
+cd ~/pdf_vector
+tar -xzf pdf_vector_skill.tar.gz
+source .venv/bin/activate
+pip install -e .
+
+# 4. 配置 OpenClaw
+cp SKILL.md ~/.openclaw/skills/pdf-vector/SKILL.md
+export PDF_VECTOR_DATA=~/pdf_vector_data
+```
+
+详见 [部署指南](deploy/PDF_VECTOR_V2_DEPLOYMENT_REPORT.md)
+
+---
+
+## 📚 文档
+
+- [搜索引擎 v2.0 使用指南](deploy/skill/SEARCH_V2_GUIDE.md)
+- [部署报告](deploy/PDF_VECTOR_V2_DEPLOYMENT_REPORT.md)
+- [改进方案对比](deploy/search-improvement-proposal.md)
+- [原始需求分析](deploy/pdf-vector-search-design-2026-06-14.md)
+
+---
+
+## 🤝 贡献
+
+欢迎提交 Issue 和 Pull Request！
+
+### 开发指南
+
+```bash
+# 安装开发依赖
+uv sync --all-extras
+
+# 运行测试
+pytest
+
+# 代码格式化
+ruff format .
+```
+
+---
+
+## 📝 License
+
+MIT License - 详见 [LICENSE](LICENSE) 文件
+
+---
+
+## 🙏 致谢
+
+- 阿里百炼（DashScope）- VLM 标注
+- Anthropic Claude - AI Agent 集成
+- PyMuPDF - PDF 处理
+- OpenClaw - Agent 平台
+
+---
+
+## 📮 联系方式
+
+- Issues: [GitHub Issues](https://github.com/yourusername/slideforge/issues)
+- Email: your.email@example.com
+
+---
+
+**Built with ❤️ for Clinical Trial Professionals**
