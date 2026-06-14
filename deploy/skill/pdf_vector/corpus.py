@@ -27,6 +27,8 @@ class PageHit:
     ppt_created: str
     ocr_text: str = ""
     matched_text: str = ""
+    search_score: float = 0.0
+    score_breakdown: dict = None
 
 
 def load() -> None:

@@ -38,11 +38,30 @@ def cmd_list(args):
 
 
 def cmd_search(args):
-    hits = search_by_keyword(args.text, limit=args.limit)
+    from .search import search_by_keyword_v2
+    hits = search_by_keyword_v2(
+        args.text,
+        limit=args.limit,
+        match_mode=getattr(args, 'match', 'or'),
+        use_llm=not getattr(args, 'no_llm', False),
+        recency_weight=getattr(args, 'recency_weight', 2)
+    )
+    results = []
+    for h in hits:
+        result = _hit_to_dict(h)
+        # 添加得分信息（便于调试）
+        if hasattr(h, 'search_score'):
+            result['search_score'] = round(h.search_score, 2)
+        if hasattr(h, 'score_breakdown'):
+            result['score_breakdown'] = {
+                k: round(v, 2) for k, v in h.score_breakdown.items()
+            }
+        results.append(result)
+
     print(json.dumps({
         "query": args.text,
         "count": len(hits),
-        "results": [_hit_to_dict(h) for h in hits],
+        "results": results,
     }, ensure_ascii=False, indent=2))
 
 
@@ -101,9 +120,15 @@ def main():
     p_list.add_argument("--limit", type=int, default=50)
     p_list.set_defaults(func=cmd_list)
 
-    p_search = sub.add_parser("search", help="在 VLM OCR 文字上做关键词搜索")
-    p_search.add_argument("text")
-    p_search.add_argument("--limit", type=int, default=20)
+    p_search = sub.add_parser("search", help="智能语义搜索（支持 LLM 查询改写）")
+    p_search.add_argument("text", help="自然语言查询或关键词")
+    p_search.add_argument("--limit", type=int, default=20, help="返回结果数量")
+    p_search.add_argument("--match", choices=["or", "and"], default="or",
+                         help="匹配模式：or=任一关键词, and=全部关键词（默认：or）")
+    p_search.add_argument("--no-llm", action="store_true",
+                         help="禁用 LLM 查询改写，使用简单分词")
+    p_search.add_argument("--recency-weight", type=int, choices=[0, 1, 2, 3], default=2,
+                         help="时间衰减强度：0=无衰减, 1=缓, 2=中, 3=陡（默认：2）")
     p_search.set_defaults(func=cmd_search)
 
     p_topic = sub.add_parser("search-topic", help="按主题标签搜索")

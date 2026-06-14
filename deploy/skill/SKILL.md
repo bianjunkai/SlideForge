@@ -30,18 +30,50 @@ triggers:
 
 ## 工作流(必须按顺序)
 
+### 重要：Agent 的职责
+
+**Agent 负责提取关键词**，Skill 负责执行搜索和排序。
+
+#### 用户自然语言 → Agent 提取关键词
+
+用户说：
+> "帮我做一份关于数垚科技的智能化临床试验全流程解决方案的PPT，重点突出AI赋能和降本增效"
+
+Agent 应该：
+1. **提取核心关键词**（3-7个）：`["数垚科技", "智能化", "临床试验", "全流程", "AI赋能", "降本增效"]`
+2. **调用搜索**：`pdf-vector search "数垚科技 智能化 临床试验 全流程 AI赋能 降本增效" --limit 20`
+3. **看图筛选**：读取返回的 image_path，人工判断哪些页面合适
+4. **二次过滤**（可选）：如果结果中有不想要的（如痛点分析、竞品对比），Agent 自己过滤掉
+
+#### 搜索结果说明
+
+返回 JSON 包含：
+- `search_score`：综合相关性得分（0-30 分，越高越相关）
+  - 计算方式：`summary匹配×3 + topics匹配×2 + ocr匹配×1`，再乘以时间衰减系数
+  - 得分 >15 通常表示高度相关
+  - 得分 10-15 表示中等相关
+  - 得分 <10 表示弱相关
+- `score_breakdown`：得分明细（便于调试）
+
 ### 1. 列 PPT / 关键词搜 → 找候选
 
 ```bash
 pdf-vector list                          # 鸟瞰 corpus
 pdf-vector list --keyword "GCP" --limit 20
-pdf-vector search "GCP机构备案"          # OCR 文字模糊匹配
-pdf-vector search-topic "SOP"            # 主题标签
-pdf-vector search-chart "流程图"          # 图表类型
-pdf-vector search-combined --keyword "备案" --topic "GCP" --chart-type "流程图"
+
+# 改进的语义搜索（v2）
+pdf-vector search "数垚科技 AI 临床试验 全流程"  # OR 匹配，分层加权
+pdf-vector search "GCP 伦理" --match and       # AND 匹配（必须都有）
+pdf-vector search "临床试验" --recency-weight 3 # 强调新内容
 ```
 
-输出 JSON 含 `results[].image_path` — **用 Read 工具读图看页面长什么样**。
+**搜索原理**（v2 版本）：
+- **分层语义匹配**：Summary 权重 × 3，Topics 权重 × 2，OCR 权重 × 1
+- **同义词扩展**：GCP ↔ 药物临床试验机构，EDC ↔ 电子数据采集
+- **时间衰减**：越新的 PPT 得分越高
+- **OR 默认**：任一关键词命中即可（不再是 AND 强制）
+
+输出 JSON 含 `results[].image_path` + `search_score`（得分越高越相关）— **用 Read 工具读图看页面长什么样**。
 
 ### 2. 拿详情
 
@@ -64,10 +96,11 @@ pdf-vector merge "0109汇报PPT|1,数垚科技简介(研究型医院)|3" --outpu
 | 命令 | 用途 |
 |------|------|
 | `pdf-vector list [--keyword K] [--limit N]` | 列 PPT 清单 |
-| `pdf-vector search TEXT [--limit N]` | 关键词(在 OCR 文字) |
-| `pdf-vector search-topic TOPIC [--limit N]` | 主题 |
-| `pdf-vector search-chart CHART_TYPE [--limit N]` | 图表 |
-| `pdf-vector search-combined --kw K --topic T --chart C` | 三条件 |
+| `pdf-vector search TEXT [--limit N]` | 关键词智能搜索（推荐） |
+| `pdf-vector search TEXT --match and` | AND 模式（必须全部匹配） |
+| `pdf-vector search TEXT --recency-weight {0,1,2,3}` | 调整时间衰减（0=无，2=中等默认，3=陡） |
+| `pdf-vector search-topic TOPIC [--limit N]` | 按主题标签精确匹配 |
+| `pdf-vector search-chart CHART_TYPE [--limit N]` | 按图表类型 |
 | `pdf-vector detail SOURCE PAGE` | 单页完整信息 |
 | `pdf-vector merge "src1|1,src2|2" --output X.pdf` | 拼合 |
 
